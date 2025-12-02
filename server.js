@@ -1,22 +1,33 @@
+'use strict';
+
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const fetch = globalThis.fetch || require('node-fetch');
 const { connectToDatabase, getConnectionInfo } = require('./lib/mongoose');
 const Contact = require('./models/Contact');
 
 const app = express();
+
 const PORT = process.env.PORT || 4000;
-const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
+const FRONTEND_URL = process.env.FRONTEND_URL || '*'; // set to your Vercel origin in production, e.g. https://your-site.vercel.app
 
 app.use(express.json());
-app.use(cors({ origin: FRONTEND_URL }));
 
-// Health route - shows mongoose readyState and attempts a light ping
+// CORS - allow only your frontend origin in production
+app.use(cors({
+  origin: FRONTEND_URL,
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+app.options('*', cors());
+
+// Lightweight health endpoint
 app.get('/health', async (req, res) => {
   try {
     const before = getConnectionInfo();
     if (before.readyState !== 1) {
-      try { await connectToDatabase(); } catch (err) { console.error('Health connect failed', err); }
+      try { await connectToDatabase(); } catch (err) { console.warn('Health connect failed', err && err.message); }
     }
 
     const info = getConnectionInfo();
@@ -25,10 +36,13 @@ app.get('/health', async (req, res) => {
       const mongoose = require('mongoose');
       if (mongoose.connection.readyState === 1) {
         const admin = mongoose.connection.db.admin();
+        // admin.ping returns an object; treat truthy as ok
         const pong = await admin.ping();
         pingOk = !!pong;
       }
-    } catch (err) { console.warn('Health ping failed', err && err.message); }
+    } catch (err) {
+      console.warn('Health ping failed', err && err.message);
+    }
 
     return res.json({ ok: true, mongoose: info, pingOk });
   } catch (err) {
@@ -37,18 +51,30 @@ app.get('/health', async (req, res) => {
   }
 });
 
-// POST /contacts - create a contact message
+// Endpoint to reveal outbound public IP for whitelisting (temporary)
+app.get('/outbound-ip', async (req, res) => {
+  try {
+    const r = await fetch('https://api.ipify.org?format=json', { timeout: 5000 });
+    const json = await r.json();
+    return res.json({ ok: true, ip: json.ip });
+  } catch (err) {
+    console.error('outbound-ip error', err);
+    return res.status(500).json({ ok: false, error: String(err?.message || 'failed') });
+  }
+});
+
+// Create contact
 app.post('/contacts', async (req, res) => {
   try {
-    const { name, email, subject = '', message, address = '' } = req.body || {};
+    const { name, email, subject = '', message, honey = '' } = req.body || {};
 
-    // Simple honeypot anti-bot: bots may fill the hidden 'address' field
-    if (address && address.length > 0) {
+    // honeypot anti-spam
+    if (honey && honey.length > 0) {
       return res.status(200).json({ ok: true }); // silently accept
     }
 
     if (!name || !email || !message) {
-      return res.status(400).json({ ok: false, error: 'Missing required fields (name, email, message)' });
+      return res.status(400).json({ ok: false, error: 'Missing required fields: name, email, message' });
     }
 
     await connectToDatabase();
@@ -67,7 +93,7 @@ app.post('/contacts', async (req, res) => {
   }
 });
 
-// GET /contacts - returns recent contacts (use caution in prod!)
+// List recent contacts (use caution - protect in production)
 app.get('/contacts', async (req, res) => {
   try {
     await connectToDatabase();
@@ -79,6 +105,7 @@ app.get('/contacts', async (req, res) => {
   }
 });
 
+// Start server
 app.listen(PORT, () => {
   console.log(`Contacts backend listening on http://localhost:${PORT} (CORS origin: ${FRONTEND_URL})`);
 });
