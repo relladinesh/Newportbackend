@@ -1,1 +1,90 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+package-lock.json.tmp
+
+# Next.js / build outputs
+.next/
+out/
+build/
+dist/
+
+# Runtime / system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+lerna-debug.log*
+
+# Temporary / cache
+.cache/
+.cache-loader/
+.parcel-cache/
+.next/cache/
+.vite/
+.rpt2_cache/
+.snowpack/
+.tmp/
+temp/
+*.tmp
+
+# Environment files (do NOT commit real secrets)
 .env
+.env.local
+.env.*.local
+.env.production
+.env.test
+.env.development
+.env.*.secret
+
+# Editor / IDE
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# OS-specific
+*.swp
+*~ 
+*.bak
+
+# Test / coverage
+coverage/
+.nyc_output/
+
+# TypeScript
+*.tsbuildinfo
+
+# Lockfiles that you may want to keep - do not ignore unless intentional
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
+
+# Bundlers / tool artifacts
+dist/
+build/
+public/build/
+.cache/
+
+# Docker
+docker-compose.override.yml
+.docker/
+
+# Render / hosting / deployment caches
+.vercel/
+.vercel_build_output/
+.render/
+
+# Misc
+/uploads/
+*.pem
+*.key
+*.crt
